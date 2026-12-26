@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import PasswordInput from '@/components/PasswordInput';
+import { safeRedirect } from '@/lib/safe-redirect';
 
 export default function EntrarPage() {
   return (
@@ -18,7 +19,7 @@ function EntrarForm() {
   const supabase = createClient();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get('redirect') || '/conta';
+  const redirect = safeRedirect(searchParams.get('redirect'));
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -79,7 +80,7 @@ function EntrarForm() {
 
       <p className="text-sm text-center text-ink/60 mt-6">
         Ainda não tem conta?{' '}
-        <Link href={`/cadastro?redirect=${redirect}`} className="underline">
+        <Link href={`/cadastro?redirect=${encodeURIComponent(redirect)}`} className="underline">
           Cadastre-se
         </Link>
       </p>

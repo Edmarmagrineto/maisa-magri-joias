@@ -4,8 +4,9 @@ import { createAdminClient } from '@/lib/supabase/admin';
 
 const VALID_STATUSES = ['pendente', 'pago', 'enviado', 'entregue', 'cancelado'];
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
-  const supabase = createClient();
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -25,7 +26,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   // usa a service role: nao existe policy de UPDATE em orders pra evitar
   // que clientes alterem status/total do proprio pedido direto pela API
   const admin = createAdminClient();
-  const { error } = await admin.from('orders').update({ status }).eq('id', params.id);
+  const { error } = await admin.from('orders').update({ status }).eq('id', id);
 
   if (error) {
     return NextResponse.json({ error: 'Não foi possível atualizar o pedido.' }, { status: 500 });

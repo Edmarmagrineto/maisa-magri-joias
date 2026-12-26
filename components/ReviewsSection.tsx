@@ -2,9 +2,11 @@ import { createClient } from '@/lib/supabase/server';
 import { getCurrentProfile } from '@/lib/auth';
 import StarRating from '@/components/StarRating';
 import ReviewForm from '@/components/ReviewForm';
+import DeleteReviewButton from '@/components/DeleteReviewButton';
+import { PAID_STATUSES } from '@/lib/orders';
 
 export default async function ReviewsSection({ productId }: { productId: string }) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { user, profile } = await getCurrentProfile();
 
   const { data: reviews } = await supabase
@@ -14,6 +16,18 @@ export default async function ReviewsSection({ productId }: { productId: string 
     .order('created_at', { ascending: false });
 
   const list = reviews ?? [];
+
+  let canReview = false;
+  if (user) {
+    const { data: purchases } = await supabase
+      .from('order_items')
+      .select('id, orders!inner(user_id, status)')
+      .eq('product_id', productId)
+      .eq('orders.user_id', user.id)
+      .in('orders.status', PAID_STATUSES)
+      .limit(1);
+    canReview = Boolean(purchases?.length) && !list.some((r) => r.user_id === user.id);
+  }
   const average =
     list.length > 0 ? list.reduce((sum, r) => sum + r.rating, 0) / list.length : 0;
 
@@ -45,15 +59,24 @@ export default async function ReviewsSection({ productId }: { productId: string 
                 </span>
               </div>
               {review.comment && <p className="text-sm text-ink/70">{review.comment}</p>}
+              {profile?.is_admin && <DeleteReviewButton reviewId={review.id} />}
             </div>
           ))}
         </div>
 
-        <ReviewForm
-          productId={productId}
-          userId={user?.id ?? null}
-          authorName={profile?.full_name || user?.email || 'Cliente'}
-        />
+        {!user || canReview ? (
+          <ReviewForm
+            productId={productId}
+            userId={user?.id ?? null}
+            authorName={profile?.full_name || 'Cliente'}
+          />
+        ) : (
+          <p className="text-sm text-ink/60">
+            {list.some((r) => r.user_id === user.id)
+              ? 'Você já avaliou esta peça.'
+              : 'A avaliação é liberada para quem comprou esta peça, depois do pagamento.'}
+          </p>
+        )}
       </div>
     </section>
   );

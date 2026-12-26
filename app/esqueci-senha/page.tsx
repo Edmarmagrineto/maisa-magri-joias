@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { getSiteUrl } from '@/lib/site';
 
 export default function EsqueciSenhaPage() {
   const supabase = createClient();
@@ -16,7 +17,7 @@ export default function EsqueciSenhaPage() {
     setLoading(true);
     setError('');
 
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ? getSiteUrl() : window.location.origin;
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${siteUrl}/redefinir-senha`,
     });

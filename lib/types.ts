@@ -41,6 +41,16 @@ export type Order = {
   shipping_cost: number;
   total: number;
   created_at: string;
+  paid_at: string | null;
+  return_requested_at: string | null;
+  shipping_name: string | null;
+  shipping_phone: string | null;
+  shipping_street: string | null;
+  shipping_number: string | null;
+  shipping_complement: string | null;
+  shipping_district: string | null;
+  shipping_city: string | null;
+  shipping_state: string | null;
 };
 
 export type OrderItem = {

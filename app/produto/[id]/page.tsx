@@ -10,12 +10,13 @@ import type { Product } from '@/lib/types';
 
 export const revalidate = 0;
 
-export default async function ProdutoPage({ params }: { params: { id: string } }) {
-  const supabase = createClient();
+export default async function ProdutoPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await createClient();
   const { data: product } = await supabase
     .from('products')
     .select('*')
-    .eq('id', params.id)
+    .eq('id', id)
     .single();
 
   if (!product) notFound();

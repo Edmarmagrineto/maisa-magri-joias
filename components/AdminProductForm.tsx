@@ -18,6 +18,7 @@ export default function AdminProductForm({ product }: { product?: Product }) {
   const [price, setPrice] = useState(product?.price?.toString() ?? '');
   const [stock, setStock] = useState(product?.stock?.toString() ?? '10');
   const [description, setDescription] = useState(product?.description ?? '');
+  const [isActive, setIsActive] = useState(product?.is_active ?? true);
   const [imageUrl] = useState(product?.image_url ?? '');
   const [existingGallery, setExistingGallery] = useState<string[]>(product?.images ?? []);
   const [files, setFiles] = useState<File[]>([]);
@@ -102,6 +103,7 @@ export default function AdminProductForm({ product }: { product?: Product }) {
       image_url: finalImageUrl || null,
       images: finalGallery,
       video_url: finalVideoUrl,
+      is_active: isActive,
     };
 
     const { error: saveError } = isEditing
@@ -222,6 +224,11 @@ export default function AdminProductForm({ product }: { product?: Product }) {
             className="w-full border border-ink/20 px-3 py-2 mt-1 text-sm bg-transparent outline-none focus:border-ink"
           />
         </div>
+
+        <label className="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+          Mostrar no site (desmarque para esconder sem apagar)
+        </label>
 
         {error && <p className="text-xs text-red-700">{error}</p>}
 

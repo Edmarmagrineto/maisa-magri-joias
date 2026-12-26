@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { formatCPF, formatPhone, isValidCPF, isValidPhone } from '@/lib/validators';
 import PasswordInput from '@/components/PasswordInput';
+import { safeRedirect } from '@/lib/safe-redirect';
 
 export default function CadastroPage() {
   return (
@@ -19,7 +20,7 @@ function CadastroForm() {
   const supabase = createClient();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get('redirect') || '/conta';
+  const redirect = safeRedirect(searchParams.get('redirect'));
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -134,7 +135,7 @@ function CadastroForm() {
         </div>
         <div>
           <label className="text-xs uppercase tracking-widest2 text-ink/50">Senha</label>
-          <PasswordInput required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
 
         {error && <p className="text-xs text-red-700">{error}</p>}
@@ -161,7 +162,7 @@ function CadastroForm() {
 
       <p className="text-sm text-center text-ink/60 mt-6">
         Já tem conta?{' '}
-        <Link href={`/entrar?redirect=${redirect}`} className="underline">
+        <Link href={`/entrar?redirect=${encodeURIComponent(redirect)}`} className="underline">
           Entrar
         </Link>
       </p>

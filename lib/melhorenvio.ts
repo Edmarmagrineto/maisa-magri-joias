@@ -76,9 +76,25 @@ async function getValidAccessToken(): Promise<string> {
   return stored.access_token;
 }
 
-export async function isMelhorEnvioConnected(): Promise<boolean> {
+export async function getMelhorEnvioStatus(): Promise<'conectado' | 'expirado' | 'nao_conectado'> {
   const stored = await getStoredToken();
-  return stored !== null;
+  if (!stored) return 'nao_conectado';
+  try {
+    await getValidAccessToken();
+    return 'conectado';
+  } catch {
+    return 'expirado';
+  }
+}
+
+// Chamada pelo agendamento semanal: renova antes de vencer, pra conexao nao cair por falta de uso.
+export async function keepTokenAlive(): Promise<void> {
+  const stored = await getStoredToken();
+  if (!stored) return;
+  const twentyDays = 20 * 24 * 60 * 60 * 1000;
+  if (new Date(stored.expires_at).getTime() - Date.now() < twentyDays) {
+    await refreshAccessToken(stored.refresh_token);
+  }
 }
 
 export type RealShippingQuote = {

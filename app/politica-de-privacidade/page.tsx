@@ -3,7 +3,7 @@ export default function PoliticaDePrivacidadePage() {
     <div className="mx-auto max-w-3xl px-4 sm:px-6 py-14">
       <p className="text-xs uppercase tracking-widest2 text-ink/50">Legal</p>
       <h1 className="font-serif text-3xl mt-2 mb-2">Política de Privacidade</h1>
-      <p className="text-xs text-ink/40 mb-10">Última atualização: setembro de 2026</p>
+      <p className="text-xs text-ink/40 mb-10">Última atualização: dezembro de 2026</p>
 
       <div className="space-y-8 text-sm text-ink/70 leading-relaxed">
         <section>
@@ -20,7 +20,7 @@ export default function PoliticaDePrivacidadePage() {
           <h2 className="font-serif text-lg text-ink mb-2">2. Quais dados coletamos</h2>
           <ul className="list-disc pl-5 space-y-1">
             <li>Nome completo, e-mail, telefone e CPF, informados no cadastro da conta;</li>
-            <li>Endereço e CEP, informados no checkout para cálculo de frete e entrega;</li>
+            <li>Endereço, CEP, nome e telefone de quem vai receber, informados no checkout para frete e entrega;</li>
             <li>Histórico de pedidos, itens comprados e valores pagos;</li>
             <li>Avaliações e comentários que você deixar sobre as peças;</li>
             <li>

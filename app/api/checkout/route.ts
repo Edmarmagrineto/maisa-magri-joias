@@ -3,110 +3,131 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createPreference } from '@/lib/mercadopago';
 import { calculateRealShipping } from '@/lib/melhorenvio';
+import { parseAddress, type ShippingAddress } from '@/lib/address';
+import { getSiteUrl } from '@/lib/site';
+import { isRateLimited } from '@/lib/rate-limit';
+
+const PAYMENT_OPTIONS = ['Pix', 'Cartão de crédito', 'Cartão de débito', 'Boleto bancário'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_PER_ITEM = 10;
+
+const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 export async function POST(request: Request) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
-    return NextResponse.json({ error: 'É preciso estar logada para finalizar a compra.' }, { status: 401 });
+  if (!user) return fail('É preciso estar logada para finalizar a compra.', 401);
+  if (isRateLimited(`checkout:${user.id}`, 10)) return fail('Muitas tentativas. Aguarde um minuto.', 429);
+
+  const body = await request.json().catch(() => null);
+  if (!body || !Array.isArray(body.items) || body.items.length === 0) return fail('Carrinho vazio.');
+  if (body.items.length > 50) return fail('Carrinho com itens demais.');
+
+  // junta linhas repetidas e confere as quantidades
+  const quantities = new Map<string, number>();
+  for (const item of body.items) {
+    const id = String(item?.productId ?? '');
+    const quantity = Number(item?.quantity);
+    if (!UUID.test(id) || !Number.isInteger(quantity) || quantity < 1) return fail('Carrinho inválido.');
+    quantities.set(id, (quantities.get(id) ?? 0) + quantity);
   }
 
-  const body = await request.json();
-  const items: { productId: string; quantity: number }[] = body.items ?? [];
-  const paymentMethod: string = body.paymentMethod ?? 'A definir';
-  const deliveryMethod: string = body.deliveryMethod ?? 'entrega';
-  const shippingCepDigits: string = String(body.shippingCep ?? '').replace(/\D/g, '');
-  const shippingServiceId: string | null = body.shippingServiceId ?? null;
+  const paymentMethod = PAYMENT_OPTIONS.includes(body.paymentMethod) ? body.paymentMethod : 'A definir';
+  const pickup = body.deliveryMethod === 'retirada';
 
-  if (items.length === 0) {
-    return NextResponse.json({ error: 'Carrinho vazio.' }, { status: 400 });
-  }
-
-  // busca o preço real no banco — nunca confia no preço vindo do navegador
-  const productIds = items.map((i) => i.productId);
+  // busca preco e estoque no banco — nunca confia no que vem do navegador
   const { data: products, error: productsError } = await supabase
     .from('products')
-    .select('id, name, price')
-    .in('id', productIds);
+    .select('id, name, price, stock, is_active')
+    .in('id', Array.from(quantities.keys()));
+  if (productsError || !products) return fail('Não foi possível validar os itens do carrinho.');
 
-  if (productsError || !products || products.length === 0) {
-    return NextResponse.json({ error: 'Não foi possível validar os itens do carrinho.' }, { status: 400 });
+  const orderItems = [];
+  for (const [id, quantity] of quantities) {
+    const product = products.find((p) => p.id === id);
+    if (!product || !product.is_active) {
+      return fail('Uma peça do carrinho não está mais disponível. Remova e tente novamente.', 409);
+    }
+    if (quantity > MAX_PER_ITEM) return fail(`Máximo de ${MAX_PER_ITEM} unidades por peça.`);
+    if (quantity > product.stock) {
+      return fail(
+        product.stock > 0
+          ? `Só há ${product.stock} unidade(s) de "${product.name}" em estoque.`
+          : `"${product.name}" está esgotada.`,
+        409
+      );
+    }
+    orderItems.push({ product_id: product.id, product_name: product.name, unit_price: Number(product.price), quantity });
   }
-
-  const orderItems = items.map((item) => {
-    const product = products.find((p) => p.id === item.productId);
-    if (!product) throw new Error('Produto não encontrado.');
-    return {
-      product_id: product.id,
-      product_name: product.name,
-      unit_price: product.price,
-      quantity: item.quantity,
-    };
-  });
 
   const subtotal = orderItems.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
 
-  // frete tambem nunca confia no valor vindo do navegador — recalcula de verdade no
-  // Melhor Envio a partir do CEP e do servico escolhido pela cliente
+  // frete tambem e recalculado aqui a partir do CEP e do servico escolhido
   let shippingCost = 0;
-  let finalShippingCep: string = 'RETIRADA';
+  let shippingCep = 'RETIRADA';
+  let address: ShippingAddress | null = null;
 
-  if (deliveryMethod !== 'retirada') {
-    if (shippingCepDigits.length !== 8 || !shippingServiceId) {
-      return NextResponse.json({ error: 'Calcule e escolha uma opção de frete antes de continuar.' }, { status: 400 });
-    }
+  if (!pickup) {
+    const cep = String(body.shippingCep ?? '').replace(/\D/g, '');
+    const serviceId = String(body.shippingServiceId ?? '');
+    if (cep.length !== 8 || !serviceId) return fail('Calcule e escolha uma opção de frete antes de continuar.');
+
+    const parsed = parseAddress(body.address);
+    if ('error' in parsed) return fail(parsed.error);
+    address = parsed.address;
 
     try {
-      const itemCount = items.reduce((sum, i) => sum + i.quantity, 0);
-      const quotes = await calculateRealShipping({ toCep: shippingCepDigits, itemCount, subtotal });
-      const chosen = quotes.find((q) => q.id === shippingServiceId);
-
-      if (!chosen) {
-        return NextResponse.json(
-          { error: 'A opção de frete escolhida não está mais disponível. Calcule novamente.' },
-          { status: 409 }
-        );
-      }
-
+      const itemCount = orderItems.reduce((sum, i) => sum + i.quantity, 0);
+      const quotes = await calculateRealShipping({ toCep: cep, itemCount, subtotal });
+      const chosen = quotes.find((q) => q.id === serviceId);
+      if (!chosen) return fail('A opção de frete escolhida não está mais disponível. Calcule novamente.', 409);
       shippingCost = chosen.price;
-      finalShippingCep = shippingCepDigits;
+      shippingCep = cep;
     } catch (err) {
       console.error('Erro ao revalidar frete no checkout:', err);
-      return NextResponse.json(
-        { error: 'Não foi possível confirmar o frete agora. Tente novamente.' },
-        { status: 502 }
-      );
+      return fail('Não foi possível confirmar o frete agora. Tente novamente.', 502);
     }
   }
 
-  const total = subtotal + shippingCost;
-
-  const { data: order, error: orderError } = await supabase
+  // o pedido so e gravado pelo servidor: o cliente nao tem permissao de escrever em orders
+  const admin = createAdminClient();
+  const { data: order, error: orderError } = await admin
     .from('orders')
     .insert({
       user_id: user.id,
       payment_method: paymentMethod,
-      shipping_cep: finalShippingCep,
+      shipping_cep: shippingCep,
       shipping_cost: shippingCost,
-      total,
+      total: Math.round((subtotal + shippingCost) * 100) / 100,
       status: 'pendente',
+      shipping_name: address?.name ?? null,
+      shipping_phone: address?.phone ?? null,
+      shipping_street: address?.street ?? null,
+      shipping_number: address?.number ?? null,
+      shipping_complement: address?.complement || null,
+      shipping_district: address?.district ?? null,
+      shipping_city: address?.city ?? null,
+      shipping_state: address?.state ?? null,
     })
-    .select()
+    .select('id')
     .single();
 
   if (orderError || !order) {
-    return NextResponse.json({ error: 'Não foi possível criar o pedido.' }, { status: 500 });
+    console.error('Erro ao criar pedido:', orderError);
+    return fail('Não foi possível criar o pedido.', 500);
   }
 
-  const { error: itemsError } = await supabase
+  const { error: itemsError } = await admin
     .from('order_items')
     .insert(orderItems.map((item) => ({ ...item, order_id: order.id })));
 
   if (itemsError) {
-    return NextResponse.json({ error: 'Não foi possível salvar os itens do pedido.' }, { status: 500 });
+    console.error('Erro ao salvar itens do pedido:', itemsError);
+    await admin.from('orders').delete().eq('id', order.id);
+    return fail('Não foi possível salvar os itens do pedido.', 500);
   }
 
   const preferenceItems = orderItems.map((item) => ({
@@ -114,30 +135,20 @@ export async function POST(request: Request) {
     quantity: item.quantity,
     unit_price: item.unit_price,
   }));
-  if (shippingCost > 0) {
-    preferenceItems.push({ title: 'Frete', quantity: 1, unit_price: shippingCost });
-  }
-
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+  if (shippingCost > 0) preferenceItems.push({ title: 'Frete', quantity: 1, unit_price: shippingCost });
 
   try {
     const preference = await createPreference({
       orderId: order.id,
       items: preferenceItems,
       payerEmail: user.email!,
-      siteUrl,
+      siteUrl: getSiteUrl(new URL(request.url).origin),
     });
-
-    // atualiza com a service role: o cliente ainda não tem permissão de UPDATE em orders
-    // (de propósito — evita que alguém altere status/total do próprio pedido direto pela API)
-    const admin = createAdminClient();
     await admin.from('orders').update({ mp_preference_id: preference.id }).eq('id', order.id);
-
     return NextResponse.json({ url: preference.init_point, orderId: order.id });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Falha ao iniciar o pagamento.' },
-      { status: 502 }
-    );
+    console.error('Erro ao iniciar pagamento:', err);
+    await admin.from('orders').update({ status: 'cancelado' }).eq('id', order.id);
+    return fail('Falha ao iniciar o pagamento. Tente novamente.', 502);
   }
 }

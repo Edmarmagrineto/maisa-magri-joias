@@ -51,8 +51,8 @@ export default function RedefinirSenhaPage() {
     e.preventDefault();
     setError('');
 
-    if (password.length < 6) {
-      setError('A senha precisa ter pelo menos 6 caracteres.');
+    if (password.length < 8) {
+      setError('A senha precisa ter pelo menos 8 caracteres.');
       return;
     }
     if (password !== confirmPassword) {
@@ -106,13 +106,13 @@ export default function RedefinirSenhaPage() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="text-xs uppercase tracking-widest2 text-ink/50">Nova senha</label>
-          <PasswordInput required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         <div>
           <label className="text-xs uppercase tracking-widest2 text-ink/50">Confirmar senha</label>
           <PasswordInput
             required
-            minLength={6}
+            minLength={8}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
           />

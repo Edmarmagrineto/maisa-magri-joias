@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ products: [] });
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: products } = await supabase
     .from('products')
     .select('id, name, category, price, image_url')

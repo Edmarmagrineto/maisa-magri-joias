@@ -10,11 +10,12 @@ const CATEGORIES = ['Todas', 'Brincos', 'Colares', 'Pulseiras', 'Anéis'];
 export default async function ProdutosPage({
   searchParams,
 }: {
-  searchParams: { categoria?: string; q?: string };
+  searchParams: Promise<{ categoria?: string; q?: string }>;
 }) {
-  const categoria = searchParams.categoria ?? 'Todas';
-  const q = searchParams.q?.trim() ?? '';
-  const supabase = createClient();
+  const params = await searchParams;
+  const categoria = params.categoria ?? 'Todas';
+  const q = params.q?.trim() ?? '';
+  const supabase = await createClient();
 
   let query = supabase.from('products').select('*').eq('is_active', true);
   if (categoria !== 'Todas') query = query.eq('category', categoria);

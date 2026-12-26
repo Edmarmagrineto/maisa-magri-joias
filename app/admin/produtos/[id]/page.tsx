@@ -4,16 +4,17 @@ import { createClient } from '@/lib/supabase/server';
 import AdminProductForm from '@/components/AdminProductForm';
 import type { Product } from '@/lib/types';
 
-export default async function EditarPecaPage({ params }: { params: { id: string } }) {
+export default async function EditarPecaPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const { user, profile } = await getCurrentProfile();
-  if (!user) redirect(`/entrar?redirect=/admin/produtos/${params.id}`);
+  if (!user) redirect(`/entrar?redirect=/admin/produtos/${id}`);
   if (!profile?.is_admin) redirect('/conta');
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: product } = await supabase
     .from('products')
     .select('*')
-    .eq('id', params.id)
+    .eq('id', id)
     .single();
 
   if (!product) notFound();

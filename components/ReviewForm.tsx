@@ -9,7 +9,7 @@ export default function ReviewForm({
   userId,
   authorName,
 }: {
-  productId: string | null;
+  productId: string;
   userId: string | null;
   authorName: string;
 }) {
@@ -78,6 +78,7 @@ export default function ReviewForm({
         onChange={(e) => setComment(e.target.value)}
         placeholder="Conte como foi sua experiência com a peça..."
         rows={3}
+        maxLength={1000}
         className="w-full border border-ink/20 px-3 py-2 text-sm bg-transparent outline-none focus:border-ink"
       />
       {error && <p className="text-xs text-red-700">{error}</p>}

@@ -4,6 +4,8 @@ import { getCurrentProfile } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { formatPrice } from '@/lib/format';
 import LogoutButton from '@/components/LogoutButton';
+import ReturnRequestButton from '@/components/ReturnRequestButton';
+import { addressLines } from '@/lib/address';
 
 export const revalidate = 0;
 
@@ -19,7 +21,7 @@ export default async function ContaPage() {
   const { user, profile } = await getCurrentProfile();
   if (!user) redirect('/entrar?redirect=/conta');
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: orders } = await supabase
     .from('orders')
     .select('*, order_items(*)')
@@ -71,6 +73,18 @@ export default async function ContaPage() {
               <span>{order.payment_method}</span>
               <strong>{formatPrice(order.total)}</strong>
             </div>
+            <div className="text-xs text-ink/50 mt-2">
+              {addressLines(order).map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+            {order.return_requested_at ? (
+              <p className="text-xs text-ink/60 mt-3">
+                Devolução solicitada em {new Date(order.return_requested_at).toLocaleDateString('pt-BR')}.
+              </p>
+            ) : (
+              ['pago', 'enviado', 'entregue'].includes(order.status) && <ReturnRequestButton orderId={order.id} />
+            )}
           </div>
         ))}
       </div>

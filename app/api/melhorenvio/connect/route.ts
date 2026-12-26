@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 // Rota admin-only: inicia o fluxo OAuth2 do Melhor Envio (autorizacao unica pra
 // conectar a conta da loja e permitir calculo de frete real).
 export async function GET(request: Request) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -26,8 +26,11 @@ export async function GET(request: Request) {
   authorizeUrl.searchParams.set('client_id', clientId);
   authorizeUrl.searchParams.set('redirect_uri', redirectUri);
   authorizeUrl.searchParams.set('response_type', 'code');
-  authorizeUrl.searchParams.set('state', crypto.randomUUID());
+  const state = crypto.randomUUID();
+  authorizeUrl.searchParams.set('state', state);
   authorizeUrl.searchParams.set('scope', 'shipping-calculate');
 
-  return NextResponse.redirect(authorizeUrl.toString());
+  const response = NextResponse.redirect(authorizeUrl.toString());
+  response.cookies.set('me_state', state, { httpOnly: true, secure: true, sameSite: 'lax', maxAge: 600, path: '/' });
+  return response;
 }

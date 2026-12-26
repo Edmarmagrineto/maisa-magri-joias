@@ -15,7 +15,7 @@ type PaidOrderItem = {
 const PAID_STATUSES = ['pago', 'enviado', 'entregue'];
 
 export default async function AdminVendasPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data: orders } = await supabase
     .from('orders')

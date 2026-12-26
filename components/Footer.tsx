@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import PaymentMethods from '@/components/PaymentMethods';
+import { COMPANY } from '@/lib/company';
 
 export default function Footer() {
   return (
@@ -56,7 +57,20 @@ export default function Footer() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-cream/10 py-5 px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 text-center text-[11px] text-cream/50">
+      <div className="border-t border-cream/10 pt-5 px-4 text-center text-[11px] text-cream/50">
+        <p>
+          {[
+            COMPANY.razaoSocial || COMPANY.tradeName,
+            COMPANY.cnpj && `CNPJ ${COMPANY.cnpj}`,
+            COMPANY.address,
+            COMPANY.cityUf,
+            COMPANY.email,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      </div>
+      <div className="py-4 px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 text-center text-[11px] text-cream/50">
         <span>© {new Date().getFullYear()} Maisa Magri Semijoias — todos os direitos reservados.</span>
         <span className="flex gap-4">
           <Link href="/politica-de-privacidade" className="hover:underline hover:text-cream/80">

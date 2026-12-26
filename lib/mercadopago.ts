@@ -51,10 +51,14 @@ export async function createPreference(params: {
   return res.json() as Promise<{ id: string; init_point: string; sandbox_init_point: string }>;
 }
 
+export class PaymentNotFoundError extends Error {}
+
 export async function getPayment(paymentId: string) {
   const res = await fetch(`${MP_API}/v1/payments/${paymentId}`, {
     headers: { Authorization: `Bearer ${getAccessToken()}` },
   });
+
+  if (res.status === 404) throw new PaymentNotFoundError(paymentId);
 
   if (!res.ok) {
     const body = await res.text();
@@ -67,15 +71,8 @@ export async function getPayment(paymentId: string) {
     external_reference: string;
     payment_type_id: string;
     transaction_amount: number;
+    currency_id: string;
   }>;
-}
-
-export function mapPaymentStatus(mpStatus: string): 'pago' | 'pendente' | 'cancelado' {
-  if (mpStatus === 'approved' || mpStatus === 'authorized') return 'pago';
-  if (mpStatus === 'rejected' || mpStatus === 'cancelled' || mpStatus === 'refunded' || mpStatus === 'charged_back') {
-    return 'cancelado';
-  }
-  return 'pendente';
 }
 
 export function mapPaymentMethodLabel(paymentTypeId: string) {

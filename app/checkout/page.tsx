@@ -9,8 +9,22 @@ import { useCart } from '@/components/CartProvider';
 import { formatPrice } from '@/lib/format';
 import PaymentMethods from '@/components/PaymentMethods';
 import type { RealShippingQuote } from '@/lib/melhorenvio';
+import { EMPTY_ADDRESS, parseAddress, type ShippingAddress } from '@/lib/address';
+import { formatPhone } from '@/lib/validators';
+import { COMPANY } from '@/lib/company';
 
 const PAYMENT_OPTIONS = ['Pix', 'Cartão de crédito', 'Cartão de débito', 'Boleto bancário'];
+
+const ADDRESS_FIELDS: { key: keyof ShippingAddress; label: string; autoComplete: string; span: string }[] = [
+  { key: 'name', label: 'Quem vai receber', autoComplete: 'name', span: 'col-span-6' },
+  { key: 'phone', label: 'Telefone com DDD', autoComplete: 'tel-national', span: 'col-span-6' },
+  { key: 'street', label: 'Rua', autoComplete: 'address-line1', span: 'col-span-4' },
+  { key: 'number', label: 'Número', autoComplete: 'off', span: 'col-span-2' },
+  { key: 'complement', label: 'Complemento (opcional)', autoComplete: 'address-line2', span: 'col-span-6' },
+  { key: 'district', label: 'Bairro', autoComplete: 'address-level3', span: 'col-span-6' },
+  { key: 'city', label: 'Cidade', autoComplete: 'address-level2', span: 'col-span-4' },
+  { key: 'state', label: 'UF', autoComplete: 'address-level1', span: 'col-span-2' },
+];
 
 export default function CheckoutPage() {
   const supabase = createClient();
@@ -28,6 +42,7 @@ export default function CheckoutPage() {
   const [payment, setPayment] = useState(PAYMENT_OPTIONS[0]);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState('');
+  const [address, setAddress] = useState<ShippingAddress>(EMPTY_ADDRESS);
 
   const selectedQuote = quotes.find((q) => q.id === selectedQuoteId) ?? null;
 
@@ -35,6 +50,10 @@ export default function CheckoutPage() {
     supabase.auth.getUser().then(({ data }) => {
       setUser(data.user);
       setCheckingAuth(false);
+      const meta = data.user?.user_metadata;
+      if (meta) {
+        setAddress((a) => ({ ...a, name: a.name || meta.full_name || '', phone: a.phone || meta.phone || '' }));
+      }
     });
   }, [supabase]);
 
@@ -90,6 +109,14 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (deliveryMethod === 'entrega') {
+      const parsed = parseAddress(address);
+      if ('error' in parsed) {
+        setError(parsed.error);
+        return;
+      }
+    }
+
     setPlacing(true);
     setError('');
 
@@ -103,6 +130,7 @@ export default function CheckoutPage() {
           deliveryMethod,
           shippingCep: deliveryMethod === 'retirada' ? 'RETIRADA' : shippingCep,
           shippingServiceId: deliveryMethod === 'entrega' ? selectedQuote?.id : null,
+          address: deliveryMethod === 'entrega' ? address : null,
         }),
       });
 
@@ -227,11 +255,31 @@ export default function CheckoutPage() {
                     ))}
                   </div>
                 )}
+
+                <p className="text-xs uppercase tracking-widest2 text-ink/50 mt-8 mb-3">Endereço de entrega</p>
+                <div className="grid grid-cols-6 gap-3">
+                  {ADDRESS_FIELDS.map((field) => (
+                    <label key={field.key} className={`${field.span} block`}>
+                      <span className="text-[11px] text-ink/50">{field.label}</span>
+                      <input
+                        value={address[field.key]}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          const value =
+                            field.key === 'phone' ? formatPhone(raw) : field.key === 'state' ? raw.toUpperCase().slice(0, 2) : raw;
+                          setAddress((a) => ({ ...a, [field.key]: value }));
+                        }}
+                        autoComplete={field.autoComplete}
+                        maxLength={120}
+                        className="w-full border border-ink/20 px-3 py-2 mt-1 text-sm bg-transparent outline-none focus:border-ink"
+                      />
+                    </label>
+                  ))}
+                </div>
               </>
             ) : (
               <p className="text-sm text-ink/70">
-                Sem custo de frete. Retire seu pedido em Rua Antônio Sabino, 1077, Centro, assim que o pagamento
-                for confirmado.
+                Sem custo de frete. Retire seu pedido em {COMPANY.address}, assim que o pagamento for confirmado.
               </p>
             )}
           </div>

@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentProfile } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { formatPrice } from '@/lib/format';
-import { isMelhorEnvioConnected } from '@/lib/melhorenvio';
+import { getMelhorEnvioStatus } from '@/lib/melhorenvio';
 import type { Product } from '@/lib/types';
 
 export const revalidate = 0;
@@ -14,31 +14,32 @@ const CATEGORIES = ['Brincos', 'Colares', 'Pulseiras', 'Anéis'];
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: { melhorenvio?: string; categoria?: string };
+  searchParams: Promise<{ melhorenvio?: string; categoria?: string }>;
 }) {
+  const filters = await searchParams;
   const { user, profile } = await getCurrentProfile();
   if (!user) redirect('/entrar?redirect=/admin');
   if (!profile?.is_admin) redirect('/conta');
 
-  const activeCategory = searchParams.categoria && CATEGORIES.includes(searchParams.categoria)
-    ? searchParams.categoria
+  const activeCategory = filters.categoria && CATEGORIES.includes(filters.categoria)
+    ? filters.categoria
     : null;
 
-  const supabase = createClient();
+  const supabase = await createClient();
   let query = supabase.from('products').select('*').order('created_at', { ascending: false });
   if (activeCategory) query = query.eq('category', activeCategory);
   const { data: products } = await query;
 
-  const shippingConnected = await isMelhorEnvioConnected();
+  const shippingStatus = await getMelhorEnvioStatus();
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6 py-14">
-      {searchParams.melhorenvio === 'conectado' && (
+      {filters.melhorenvio === 'conectado' && (
         <p className="mb-6 border border-ink/15 bg-sand/40 px-4 py-3 text-sm">
           Frete real conectado com sucesso.
         </p>
       )}
-      {searchParams.melhorenvio === 'erro' && (
+      {filters.melhorenvio === 'erro' && (
         <p className="mb-6 border border-red-700/30 bg-red-50 px-4 py-3 text-sm text-red-700">
           Não foi possível conectar o cálculo de frete real. Tente novamente.
         </p>
@@ -47,17 +48,17 @@ export default async function AdminPage({
       <div className="mb-6 border border-ink/15 px-4 py-3 flex items-center justify-between text-sm">
         <span>
           Cálculo de frete real (Melhor Envio):{' '}
-          {shippingConnected ? (
+          {shippingStatus === 'conectado' ? (
             <strong>conectado</strong>
           ) : (
-            <strong className="text-red-700">não conectado</strong>
+            <strong className="text-red-700">
+              {shippingStatus === 'expirado' ? 'conexão expirada — clientes não conseguem calcular frete' : 'não conectado'}
+            </strong>
           )}
         </span>
-        {!shippingConnected && (
-          <a href="/api/melhorenvio/connect" className="underline hover:no-underline">
-            Conectar agora
-          </a>
-        )}
+        <a href="/api/melhorenvio/connect" className="underline hover:no-underline">
+          {shippingStatus === 'conectado' ? 'Reconectar' : 'Conectar agora'}
+        </a>
       </div>
 
       <div className="flex items-center justify-between mb-10">
@@ -111,6 +112,7 @@ export default async function AdminPage({
               <p className="font-serif">{product.name}</p>
               <p className="text-xs text-ink/50">
                 {product.category} · Estoque: {product.stock}
+                {!product.is_active && <span className="ml-2 text-red-700">· Oculta do site</span>}
               </p>
             </div>
             <p className="text-sm">{formatPrice(product.price)}</p>

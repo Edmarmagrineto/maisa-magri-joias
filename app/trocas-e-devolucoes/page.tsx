@@ -3,7 +3,7 @@ export default function TrocasEDevolucoesPage() {
     <div className="mx-auto max-w-3xl px-4 sm:px-6 py-14">
       <p className="text-xs uppercase tracking-widest2 text-ink/50">Legal</p>
       <h1 className="font-serif text-3xl mt-2 mb-2">Política de Trocas e Devoluções</h1>
-      <p className="text-xs text-ink/40 mb-10">Última atualização: setembro de 2026</p>
+      <p className="text-xs text-ink/40 mb-10">Última atualização: dezembro de 2026</p>
 
       <div className="space-y-8 text-sm text-ink/70 leading-relaxed">
         <section>
@@ -15,9 +15,10 @@ export default function TrocasEDevolucoesPage() {
             sem nenhum custo.
           </p>
           <p className="mt-2">
-            Nesse caso, devolvemos o valor total pago, incluindo o frete, assim que recebermos a
-            peça de volta em nossa loja, em até 30 dias úteis, no mesmo meio de pagamento usado na
-            compra (Pix, cartão ou boleto).
+            Nesse caso, devolvemos todo o valor pago, incluindo o frete. Iniciamos o reembolso
+            imediatamente após o recebimento da peça, pelo mesmo meio de pagamento usado na compra. Em
+            compras no cartão, comunicamos a administradora para que o valor não seja cobrado ou seja
+            estornado; o prazo para aparecer na fatura depende do banco.
           </p>
         </section>
 
@@ -43,7 +44,8 @@ export default function TrocasEDevolucoesPage() {
         <section>
           <h2 className="font-serif text-lg text-ink mb-2">4. Como solicitar</h2>
           <p>
-            Entre em contato pelo WhatsApp{' '}
+            Use o botão &quot;Pedir devolução deste pedido&quot; em &quot;Minha conta&quot; — você recebe a
+            confirmação por e-mail. Se preferir, fale com a gente pelo WhatsApp{' '}
             <a href="https://wa.me/5517997451727" className="underline hover:no-underline">
               (17) 99745-1727
             </a>{' '}
@@ -59,9 +61,8 @@ export default function TrocasEDevolucoesPage() {
         <section>
           <h2 className="font-serif text-lg text-ink mb-2">5. Custo do frete de devolução</h2>
           <p>
-            Em caso de arrependimento (sem defeito), o custo do frete de volta é por conta da
-            cliente. Em caso de defeito de fabricação ou erro nosso no envio, o frete de devolução
-            corre por nossa conta.
+            O frete de devolução é por nossa conta, tanto em caso de arrependimento quanto de defeito ou
+            erro no envio. Enviamos as instruções de postagem quando você fizer o pedido.
           </p>
         </section>
 

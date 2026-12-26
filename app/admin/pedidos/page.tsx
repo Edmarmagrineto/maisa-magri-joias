@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { formatPrice } from '@/lib/format';
 import OrderStatusSelect from '@/components/OrderStatusSelect';
+import { addressLines } from '@/lib/address';
 import type { Order, OrderItem, Profile } from '@/lib/types';
 
 export const revalidate = 0;
@@ -8,7 +9,7 @@ export const revalidate = 0;
 type OrderWithItems = Order & { order_items: OrderItem[] };
 
 export default async function AdminPedidosPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data: orders } = await supabase
     .from('orders')
@@ -19,7 +20,7 @@ export default async function AdminPedidosPage() {
 
   const userIds = Array.from(new Set(list.map((o) => o.user_id)));
   const { data: profiles } = userIds.length
-    ? await supabase.from('profiles').select('id, full_name, email').in('id', userIds)
+    ? await supabase.from('profiles').select('id, full_name, email, phone, cpf').in('id', userIds)
     : { data: [] as Profile[] };
 
   const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
@@ -34,7 +35,6 @@ export default async function AdminPedidosPage() {
       <div className="space-y-4">
         {list.map((order) => {
           const customer = profileById.get(order.user_id);
-          const isPickup = order.shipping_cep === 'RETIRADA';
 
           return (
             <div key={order.id} className="border border-ink/15 p-4">
@@ -54,7 +54,17 @@ export default async function AdminPedidosPage() {
 
               <p className="text-sm text-ink/70 mb-2">
                 {customer?.full_name || 'Cliente'} · {customer?.email || '—'}
+                <br />
+                <span className="text-ink/50">
+                  Telefone {customer?.phone || '—'} · CPF {customer?.cpf || '—'}
+                </span>
               </p>
+
+              {order.return_requested_at && (
+                <p className="text-sm text-red-700 mb-2">
+                  Devolução solicitada em {new Date(order.return_requested_at).toLocaleDateString('pt-BR')}
+                </p>
+              )}
 
               <ul className="text-sm text-ink/60 space-y-1 mb-2">
                 {order.order_items?.map((item) => (
@@ -64,11 +74,14 @@ export default async function AdminPedidosPage() {
                 ))}
               </ul>
 
+              <div className="text-sm text-ink/70 border-t border-ink/10 pt-2 mb-2">
+                {addressLines(order).map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm border-t border-ink/10 pt-2">
-                <span className="text-ink/60">
-                  {order.payment_method} ·{' '}
-                  {isPickup ? 'Retirada na loja' : `Entrega no CEP ${order.shipping_cep ?? '—'}`}
-                </span>
+                <span className="text-ink/60">{order.payment_method}</span>
                 <strong>{formatPrice(order.total)}</strong>
               </div>
             </div>

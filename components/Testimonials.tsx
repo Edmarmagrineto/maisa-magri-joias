@@ -2,11 +2,11 @@ import { createClient } from '@/lib/supabase/server';
 import StarRating from '@/components/StarRating';
 
 export default async function Testimonials() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: reviews } = await supabase
     .from('reviews')
     .select('*')
-    .is('product_id', null)
+    .not('comment', 'is', null)
     .order('created_at', { ascending: false })
     .limit(3);
 

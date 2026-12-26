@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
+import { processPayment } from '@/lib/orders';
 
 export const revalidate = 0;
 
@@ -21,10 +22,13 @@ const STATUS_COPY: Record<string, { title: string; text: string }> = {
 export default async function CheckoutRetornoPage({
   searchParams,
 }: {
-  searchParams: { order?: string };
+  searchParams: Promise<{ order?: string; payment_id?: string }>;
 }) {
-  const supabase = createClient();
-  const orderId = searchParams.order;
+  const { order: orderId, payment_id: paymentId } = await searchParams;
+  if (paymentId) {
+    await processPayment(paymentId).catch((err) => console.error('Erro ao conferir pagamento no retorno:', err));
+  }
+  const supabase = await createClient();
 
   const { data: order } = orderId
     ? await supabase.from('orders').select('id, status').eq('id', orderId).single()

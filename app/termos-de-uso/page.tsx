@@ -5,7 +5,7 @@ export default function TermosDeUsoPage() {
     <div className="mx-auto max-w-3xl px-4 sm:px-6 py-14">
       <p className="text-xs uppercase tracking-widest2 text-ink/50">Legal</p>
       <h1 className="font-serif text-3xl mt-2 mb-2">Termos de Uso</h1>
-      <p className="text-xs text-ink/40 mb-10">Última atualização: setembro de 2026</p>
+      <p className="text-xs text-ink/40 mb-10">Última atualização: dezembro de 2026</p>
 
       <div className="space-y-8 text-sm text-ink/70 leading-relaxed">
         <section>
@@ -93,11 +93,11 @@ export default function TermosDeUsoPage() {
         </section>
 
         <section>
-          <h2 className="font-serif text-lg text-ink mb-2">9. Limitação de responsabilidade</h2>
+          <h2 className="font-serif text-lg text-ink mb-2">9. Responsabilidade</h2>
           <p>
-            Não nos responsabilizamos por atrasos causados por transportadoras, greves, fenômenos
-            climáticos ou outros eventos fora do nosso controle. Nossa responsabilidade se limita
-            ao valor pago pelo pedido.
+            Respondemos pelos produtos e pelo atendimento nos termos do Código de Defesa do Consumidor.
+            Os prazos de entrega informados são estimativas da transportadora; em caso de atraso ou
+            problema no transporte, fale conosco que vamos acompanhar e resolver.
           </p>
         </section>
 
