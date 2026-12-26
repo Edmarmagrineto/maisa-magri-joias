@@ -160,8 +160,10 @@ export async function calculateRealShipping(params: {
     throw new Error(`Falha ao consultar frete no Melhor Envio: ${res.status} ${await res.text()}`);
   }
 
-  const data = (await res.json()) as MelhorEnvioQuoteResponse[];
-  if (!Array.isArray(data)) throw new Error('Resposta inesperada do Melhor Envio.');
+  const body = await res.json();
+  // com um unico servico disponivel, a API pode devolver o objeto solto em vez de uma lista
+  const data: MelhorEnvioQuoteResponse[] | null = Array.isArray(body) ? body : body?.id ? [body] : null;
+  if (!data) throw new Error(`Resposta inesperada do Melhor Envio: ${JSON.stringify(body).slice(0, 500)}`);
 
   return data
     .filter((item) => !item.error && (item.custom_price || item.price))
