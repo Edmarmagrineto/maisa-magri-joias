@@ -65,7 +65,7 @@ export default async function ContaPage() {
             <ul className="text-sm text-ink/60 space-y-1 mb-2">
               {order.order_items?.map((item: any) => (
                 <li key={item.id}>
-                  {item.quantity}x {item.product_name}
+                  {item.quantity}x {item.product_name}{item.size ? ` (aro ${item.size})` : ''}
                 </li>
               ))}
             </ul>

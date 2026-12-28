@@ -3,7 +3,7 @@ import { addressLines } from '@/lib/address';
 import { COMPANY } from '@/lib/company';
 import { getSiteUrl } from '@/lib/site';
 
-type OrderItemSummary = { product_name: string; quantity: number; unit_price: number };
+type OrderItemSummary = { product_name: string; quantity: number; unit_price: number; size?: string | null };
 
 type OrderSummary = {
   id: string;
@@ -46,7 +46,7 @@ function itemsRows(items: OrderItemSummary[]) {
     .map(
       (item) => `
         <tr>
-          <td style="padding:8px 0;">${item.quantity}x ${escapeHtml(item.product_name)}</td>
+          <td style="padding:8px 0;">${item.quantity}x ${escapeHtml(item.product_name)}${item.size ? ` — aro ${escapeHtml(item.size)}` : ''}</td>
           <td style="padding:8px 0; text-align:right;">${formatPrice(item.unit_price * item.quantity)}</td>
         </tr>`
     )

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
-import { useCart } from '@/components/CartProvider';
+import { cartKey, useCart } from '@/components/CartProvider';
 import { formatPrice } from '@/lib/format';
 import PaymentMethods from '@/components/PaymentMethods';
 import type { RealShippingQuote } from '@/lib/melhorenvio';
@@ -125,7 +125,7 @@ export default function CheckoutPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          items: items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+          items: items.map((item) => ({ productId: item.productId, size: item.size, quantity: item.quantity })),
           paymentMethod: payment,
           deliveryMethod,
           shippingCep: deliveryMethod === 'retirada' ? 'RETIRADA' : shippingCep,
@@ -307,7 +307,7 @@ export default function CheckoutPage() {
           <p className="text-xs uppercase tracking-widest2 text-ink/50 mb-4">Resumo do pedido</p>
           <ul className="space-y-2 text-sm mb-4">
             {items.map((item) => (
-              <li key={item.productId} className="flex justify-between">
+              <li key={cartKey(item)} className="flex justify-between">
                 <span>
                   {item.quantity}x {item.name}
                 </span>

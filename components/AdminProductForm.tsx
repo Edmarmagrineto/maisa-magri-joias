@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import type { Product } from '@/lib/types';
+import { ADJUSTABLE, RING_CATEGORY, RING_SIZES } from '@/lib/sizes';
 
 const CATEGORIES = ['Brincos', 'Colares', 'Pulseiras', 'Anéis'];
 
@@ -17,6 +18,7 @@ export default function AdminProductForm({ product }: { product?: Product }) {
   const [category, setCategory] = useState(product?.category ?? CATEGORIES[0]);
   const [price, setPrice] = useState(product?.price?.toString() ?? '');
   const [stock, setStock] = useState(product?.stock?.toString() ?? '10');
+  const [sizes, setSizes] = useState<string[]>(product?.sizes ?? []);
   const [description, setDescription] = useState(product?.description ?? '');
   const [isActive, setIsActive] = useState(product?.is_active ?? true);
   const [imageUrl] = useState(product?.image_url ?? '');
@@ -47,6 +49,10 @@ export default function AdminProductForm({ product }: { product?: Product }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (category === RING_CATEGORY && sizes.length === 0) {
+      setError(`Marque os aros que você tem desse anel (ou "${ADJUSTABLE}").`);
+      return;
+    }
     setSaving(true);
     setError('');
 
@@ -99,6 +105,7 @@ export default function AdminProductForm({ product }: { product?: Product }) {
       category,
       price: Number(price),
       stock: Number(stock),
+      sizes: category === RING_CATEGORY ? RING_SIZES.filter((s) => sizes.includes(s)) : [],
       description: description || null,
       image_url: finalImageUrl || null,
       images: finalGallery,
@@ -201,6 +208,31 @@ export default function AdminProductForm({ product }: { product?: Product }) {
             />
           </div>
         </div>
+
+        {category === RING_CATEGORY && (
+          <div>
+            <p className="text-xs uppercase tracking-widest2 text-ink/50">Aros disponíveis</p>
+            <div className="flex flex-wrap gap-2 mt-2">
+              {RING_SIZES.map((s) => (
+                <label
+                  key={s}
+                  className={`flex items-center gap-1 border px-2 py-1 text-sm cursor-pointer ${
+                    sizes.includes(s) ? 'border-ink' : 'border-ink/20'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={sizes.includes(s)}
+                    onChange={(e) =>
+                      setSizes((prev) => (e.target.checked ? [...prev, s] : prev.filter((x) => x !== s)))
+                    }
+                  />
+                  {s}
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div>
           <label className="text-xs uppercase tracking-widest2 text-ink/50">Preço (R$)</label>

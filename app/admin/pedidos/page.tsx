@@ -69,7 +69,7 @@ export default async function AdminPedidosPage() {
               <ul className="text-sm text-ink/60 space-y-1 mb-2">
                 {order.order_items?.map((item) => (
                   <li key={item.id}>
-                    {item.quantity}x {item.product_name} — {formatPrice(item.unit_price * item.quantity)}
+                    {item.quantity}x {item.product_name}{item.size ? ` (aro ${item.size})` : ''} — {formatPrice(item.unit_price * item.quantity)}
                   </li>
                 ))}
               </ul>

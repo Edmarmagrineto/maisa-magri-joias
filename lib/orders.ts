@@ -79,7 +79,7 @@ export async function processPayment(paymentId: string) {
 
   const { data: items } = await admin
     .from('order_items')
-    .select('product_id, product_name, unit_price, quantity')
+    .select('product_id, product_name, unit_price, quantity, size')
     .eq('order_id', orderId);
 
   for (const item of items ?? []) {
@@ -115,7 +115,7 @@ export async function processPayment(paymentId: string) {
   if (customer?.email) {
     await sendEmail({
       to: customer.email,
-      subject: 'Recebemos seu pagamento — Maisa Magri',
+      subject: 'Obrigada pela sua compra! — Maisa Magri',
       html: customerOrderConfirmationEmail(summary, customerName),
     });
   }

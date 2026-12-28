@@ -8,6 +8,7 @@ export type Product = {
   images: string[];
   video_url: string | null;
   stock: number;
+  sizes: string[] | null;
   is_active: boolean;
   created_at: string;
 };
@@ -60,6 +61,7 @@ export type OrderItem = {
   product_name: string;
   unit_price: number;
   quantity: number;
+  size: string | null;
 };
 
 export type CartItem = {
@@ -67,6 +69,7 @@ export type CartItem = {
   name: string;
   price: number;
   imageUrl: string | null;
+  size?: string;
   quantity: number;
 };
 

@@ -1,6 +1,6 @@
 const METHODS = [
-  { name: 'Pix', detail: '5% de desconto à vista' },
-  { name: 'Cartão de crédito', detail: 'em até 6x sem juros' },
+  { name: 'Pix', detail: 'aprovação na hora' },
+  { name: 'Cartão de crédito', detail: 'aprovação imediata' },
   { name: 'Cartão de débito', detail: 'aprovação imediata' },
   { name: 'Boleto bancário', detail: 'compensação em até 2 dias úteis' },
 ];

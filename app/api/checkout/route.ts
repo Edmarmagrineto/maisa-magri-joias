@@ -27,12 +27,14 @@ export async function POST(request: Request) {
   if (body.items.length > 50) return fail('Carrinho com itens demais.');
 
   // junta linhas repetidas e confere as quantidades
-  const quantities = new Map<string, number>();
+  const lines = new Map<string, { id: string; size: string; quantity: number }>();
   for (const item of body.items) {
     const id = String(item?.productId ?? '');
     const quantity = Number(item?.quantity);
     if (!UUID.test(id) || !Number.isInteger(quantity) || quantity < 1) return fail('Carrinho inválido.');
-    quantities.set(id, (quantities.get(id) ?? 0) + quantity);
+    const size = String(item?.size ?? '').slice(0, 20);
+    const key = `${id}|${size}`;
+    lines.set(key, { id, size, quantity: (lines.get(key)?.quantity ?? 0) + quantity });
   }
 
   const paymentMethod = PAYMENT_OPTIONS.includes(body.paymentMethod) ? body.paymentMethod : 'A definir';
@@ -41,18 +43,27 @@ export async function POST(request: Request) {
   // busca preco e estoque no banco — nunca confia no que vem do navegador
   const { data: products, error: productsError } = await supabase
     .from('products')
-    .select('id, name, price, stock, is_active')
-    .in('id', Array.from(quantities.keys()));
+    .select('id, name, price, stock, sizes, is_active')
+    .in('id', Array.from(new Set(Array.from(lines.values(), (l) => l.id))));
   if (productsError || !products) return fail('Não foi possível validar os itens do carrinho.');
 
   const orderItems = [];
-  for (const [id, quantity] of quantities) {
+  // o estoque vale pra peca inteira, somando os tamanhos
+  const totals = new Map<string, number>();
+  for (const l of lines.values()) totals.set(l.id, (totals.get(l.id) ?? 0) + l.quantity);
+
+  for (const { id, size, quantity } of lines.values()) {
     const product = products.find((p) => p.id === id);
     if (!product || !product.is_active) {
       return fail('Uma peça do carrinho não está mais disponível. Remova e tente novamente.', 409);
     }
-    if (quantity > MAX_PER_ITEM) return fail(`Máximo de ${MAX_PER_ITEM} unidades por peça.`);
-    if (quantity > product.stock) {
+    const sizes: string[] = product.sizes ?? [];
+    if (sizes.length > 0 && !sizes.includes(size)) {
+      return fail(`Escolha o tamanho de "${product.name}": remova do carrinho e adicione de novo.`, 409);
+    }
+    const total = totals.get(id)!;
+    if (total > MAX_PER_ITEM) return fail(`Máximo de ${MAX_PER_ITEM} unidades por peça.`);
+    if (total > product.stock) {
       return fail(
         product.stock > 0
           ? `Só há ${product.stock} unidade(s) de "${product.name}" em estoque.`
@@ -60,7 +71,7 @@ export async function POST(request: Request) {
         409
       );
     }
-    orderItems.push({ product_id: product.id, product_name: product.name, unit_price: Number(product.price), quantity });
+    orderItems.push({ product_id: product.id, product_name: product.name, unit_price: Number(product.price), quantity, size: sizes.length > 0 ? size : null });
   }
 
   const subtotal = orderItems.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
@@ -131,7 +142,7 @@ export async function POST(request: Request) {
   }
 
   const preferenceItems = orderItems.map((item) => ({
-    title: item.product_name,
+    title: item.size ? `${item.product_name} (aro ${item.size})` : item.product_name,
     quantity: item.quantity,
     unit_price: item.unit_price,
   }));

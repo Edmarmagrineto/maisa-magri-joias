@@ -13,7 +13,7 @@ const FAQ = [
   },
   {
     q: 'Quais formas de pagamento vocês aceitam?',
-    a: 'Pix, cartão de crédito (em até 6x sem juros), cartão de débito e boleto bancário.',
+    a: 'Pix, cartão de crédito, cartão de débito e boleto bancário.',
   },
   {
     q: 'Posso avaliar uma peça depois de receber?',

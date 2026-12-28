@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useCart } from '@/components/CartProvider';
+import { cartKey, useCart } from '@/components/CartProvider';
 import { formatPrice } from '@/lib/format';
 
 export default function CarrinhoPage() {
@@ -29,7 +29,7 @@ export default function CarrinhoPage() {
 
       <div className="space-y-6">
         {items.map((item) => (
-          <div key={item.productId} className="flex gap-4 border-b border-ink/10 pb-6">
+          <div key={cartKey(item)} className="flex gap-4 border-b border-ink/10 pb-6">
             <div className="relative h-24 w-20 shrink-0 bg-sand">
               {item.imageUrl && (
                 <Image src={item.imageUrl} alt={item.name} fill className="object-cover" />
@@ -38,10 +38,11 @@ export default function CarrinhoPage() {
             <div className="flex-1">
               <p className="font-serif text-lg">{item.name}</p>
               <p className="text-sm text-ink/60">{formatPrice(item.price)}</p>
+              {item.size && <p className="text-xs text-ink/60 mt-1">Aro: {item.size}</p>}
               <div className="flex items-center gap-3 mt-3">
                 <select
                   value={item.quantity}
-                  onChange={(e) => setQuantity(item.productId, Number(e.target.value))}
+                  onChange={(e) => setQuantity(cartKey(item), Number(e.target.value))}
                   className="border border-ink/20 px-2 py-1 text-sm bg-transparent"
                 >
                   {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
@@ -51,7 +52,7 @@ export default function CarrinhoPage() {
                   ))}
                 </select>
                 <button
-                  onClick={() => removeItem(item.productId)}
+                  onClick={() => removeItem(cartKey(item))}
                   className="text-xs uppercase tracking-widest2 text-ink/50 hover:text-ink"
                 >
                   Remover
